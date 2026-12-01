@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Delete
@@ -24,6 +25,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.data.GeminiUiState
+import com.example.data.GeneratedProductCopy
 import com.example.data.ProductEntity
 import com.example.ui.components.GyanviAsyncImage
 import com.example.util.ShareAndExportUtils
@@ -53,7 +56,10 @@ fun SellerProductEditorDialog(
     isAdmin: Boolean,
     onDismiss: () -> Unit,
     onSave: (ProductEntity) -> Unit,
-    onSaveWithVariants: ((List<ProductEntity>) -> Unit)? = null
+    onSaveWithVariants: ((List<ProductEntity>) -> Unit)? = null,
+    aiCopyState: GeminiUiState = GeminiUiState.Idle,
+    onGenerateAiDescription: ((name: String, category: String, subcategory: String, colour: String, fabric: String, priceInr: Double, onApplied: (GeneratedProductCopy) -> Unit) -> Unit)? = null,
+    onClearAiCopyState: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -235,7 +241,76 @@ fun SellerProductEditorDialog(
                     OutlinedTextField(value = gstPct, onValueChange = { gstPct = it }, label = { Text("GST %") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
                     OutlinedTextField(value = stockQty, onValueChange = { stockQty = it }, label = { Text("Stock Qty") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
                 }
-                OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                if (onGenerateAiDescription != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Product Description",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        FilledTonalButton(
+                            onClick = {
+                                onGenerateAiDescription(
+                                    name,
+                                    category,
+                                    subcategory,
+                                    colourName,
+                                    fabricMaterial,
+                                    price.toDoubleOrNull() ?: 344.0
+                                ) { copy ->
+                                    desc = copy.toFormattedProductDescription()
+                                }
+                            },
+                            enabled = aiCopyState !is GeminiUiState.Loading,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("seller_ai_write_desc_btn")
+                        ) {
+                            if (aiCopyState is GeminiUiState.Loading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text("Writing...")
+                            } else {
+                                Icon(
+                                    Icons.Filled.AutoAwesome,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text("AI Write Description")
+                            }
+                        }
+                    }
+                    if (aiCopyState is GeminiUiState.Error) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth().testTag("seller_ai_copy_error")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = aiCopyState.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = onClearAiCopyState) { Text("Dismiss") }
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") }, minLines = 2, modifier = Modifier.fillMaxWidth().testTag("single_prod_desc_input"))
 
                 // Cover + Multi-Photo Carousel Picker
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

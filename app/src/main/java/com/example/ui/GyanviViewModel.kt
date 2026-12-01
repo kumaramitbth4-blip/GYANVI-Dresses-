@@ -2,16 +2,22 @@ package com.example.ui
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
+import android.util.Log
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.*
 import com.example.util.ShareAndExportUtils
 import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 enum class AppMode { USER_APP, SELLER_PANEL, DELIVERY_PANEL, ADMIN_PANEL, WEBSITE_VIEW }
 enum class ProductSort { NEWEST, PRICE_LOW_HIGH, PRICE_HIGH_LOW, TOP_RATED }
@@ -40,6 +46,15 @@ class GyanviViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _syncUiState = MutableStateFlow<UiState<Unit>>(UiState.Success(Unit))
     val syncUiState: StateFlow<UiState<Unit>> = _syncUiState.asStateFlow()
+
+    private val _geminiStylistState = MutableStateFlow<GeminiUiState>(GeminiUiState.Idle)
+    val geminiStylistState: StateFlow<GeminiUiState> = _geminiStylistState.asStateFlow()
+
+    private val _geminiCopyState = MutableStateFlow<GeminiUiState>(GeminiUiState.Idle)
+    val geminiCopyState: StateFlow<GeminiUiState> = _geminiCopyState.asStateFlow()
+
+    private var stylistJob: Job? = null
+    private var copyJob: Job? = null
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
@@ -1398,5 +1413,110 @@ class GyanviViewModel(application: Application) : AndroidViewModel(application) 
                 else "Feedback noted — tap Raise a Ticket for 1-day support."
             )
         }
+    }
+
+    // Gemini AI Stylist (Streaming + Multimodal Vision via Firebase AI Logic)
+    fun askGeminiStylist(question: String, imageUri: Uri? = null) {
+        val trimmed = question.trim()
+        if (trimmed.isBlank() && imageUri == null) {
+            _geminiStylistState.value = GeminiUiState.Error("Please enter a style question or pick a dress photo.")
+            return
+        }
+        val effectiveQuestion = if (trimmed.isNotBlank()) trimmed else {
+            "Suggest matching outfits, color combinations, and styling ideas from Gyanvi Dresses for the dress in this photo."
+        }
+        stylistJob?.cancel()
+        stylistJob = viewModelScope.launch {
+            _geminiStylistState.value = GeminiUiState.Loading
+            val accumulated = StringBuilder()
+            try {
+                val bitmap = if (imageUri != null) {
+                    GeminiAiService.decodeScaledBitmapForGemini(getApplication(), imageUri)
+                } else {
+                    null
+                }
+                val prompt = GeminiAiService.buildStylistPrompt(
+                    userQuestion = effectiveQuestion,
+                    storeName = storeSettings.value.storeName,
+                    catalogProducts = products.value,
+                    preferredLanguage = currentUser.value?.preferredLanguage ?: "English"
+                )
+                withTimeout(60_000L) {
+                    GeminiAiService.streamStylistAdvice(prompt, bitmap).collect { chunk ->
+                        accumulated.append(chunk)
+                        _geminiStylistState.value = GeminiUiState.Streaming(accumulated.toString())
+                    }
+                }
+                if (accumulated.isNotBlank()) {
+                    _geminiStylistState.value = GeminiUiState.Success(accumulated.toString())
+                } else {
+                    _geminiStylistState.value = GeminiUiState.Error("Gemini returned an empty response. Please try again.")
+                }
+            } catch (e: TimeoutCancellationException) {
+                Log.e("GyanviAiViewModel", "Gemini stylist generation timed out", e)
+                _geminiStylistState.value = GeminiUiState.Error("Generation timed out after 60 seconds. Please try again.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("GyanviAiViewModel", "Gemini stylist generation failed", e)
+                _geminiStylistState.value = GeminiUiState.Error(
+                    e.localizedMessage ?: "Unable to connect to Gemini AI."
+                )
+            }
+        }
+    }
+
+    fun resetGeminiStylist() {
+        stylistJob?.cancel()
+        _geminiStylistState.value = GeminiUiState.Idle
+    }
+
+    // Gemini Structured JSON Product Description Generator (for Admin / Seller)
+    fun generateAiProductCopy(
+        name: String,
+        category: String,
+        subcategory: String,
+        colour: String,
+        fabric: String,
+        priceInr: Double,
+        onSuccess: (GeneratedProductCopy) -> Unit
+    ) {
+        val cleanName = name.trim().ifBlank { subcategory.trim() }
+        if (cleanName.isBlank()) {
+            _geminiCopyState.value = GeminiUiState.Error("Enter a product name before generating an AI description.")
+            return
+        }
+        copyJob?.cancel()
+        copyJob = viewModelScope.launch {
+            _geminiCopyState.value = GeminiUiState.Loading
+            try {
+                val generated = GeminiAiService.generateStructuredProductCopy(
+                    name = cleanName,
+                    category = category,
+                    subcategory = subcategory,
+                    colour = colour,
+                    fabric = fabric,
+                    priceInr = priceInr
+                )
+                val formatted = generated.toFormattedProductDescription()
+                _geminiCopyState.value = GeminiUiState.Success(formatted)
+                onSuccess(generated)
+            } catch (e: TimeoutCancellationException) {
+                Log.e("GyanviAiViewModel", "Gemini structured product copy timed out", e)
+                _geminiCopyState.value = GeminiUiState.Error("AI description timed out after 60 seconds. Please retry.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("GyanviAiViewModel", "Gemini structured product copy failed", e)
+                _geminiCopyState.value = GeminiUiState.Error(
+                    e.localizedMessage ?: "Failed to generate product description."
+                )
+            }
+        }
+    }
+
+    fun resetGeminiCopyState() {
+        copyJob?.cancel()
+        _geminiCopyState.value = GeminiUiState.Idle
     }
 }

@@ -81,6 +81,7 @@ private fun GyanviMainWorkspace(viewModel: GyanviViewModel) {
     var showHomeReferDialog by remember { mutableStateOf(false) }
     var showHomeWishlistDialog by remember { mutableStateOf(false) }
     var showHomeNotificationsDialog by remember { mutableStateOf(false) }
+    var showAiStylistDialog by remember { mutableStateOf(false) }
     var quickEnquiryProduct by remember { mutableStateOf<ProductEntity?>(null) }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -294,7 +295,8 @@ private fun GyanviMainWorkspace(viewModel: GyanviViewModel) {
                                     viewModel.addToCart(prod, firstSize, firstNum, firstCol, 1, "", "", prod.videoLink)
                                 },
                                 onOpenQrStudio = { showQrStudio = true },
-                                onExploreCatalog = { userTab = UserTab.PRODUCTS }
+                                onExploreCatalog = { userTab = UserTab.PRODUCTS },
+                                onOpenAiStylist = { showAiStylistDialog = true }
                             )
                         }
 
@@ -358,7 +360,8 @@ private fun GyanviMainWorkspace(viewModel: GyanviViewModel) {
                             onOpenProduct = { viewModel.selectedProductId.value = it.id },
                             onExploreCatalog = { userTab = UserTab.PRODUCTS },
                             onOpenOrders = { userTab = UserTab.ORDERS },
-                            onOpenCart = { userTab = UserTab.CART }
+                            onOpenCart = { userTab = UserTab.CART },
+                            onOpenAiStylist = { showAiStylistDialog = true }
                         )
                     }
                 }
@@ -465,6 +468,17 @@ private fun GyanviMainWorkspace(viewModel: GyanviViewModel) {
                 userTab = UserTab.ORDERS
             },
             onDismiss = { showHomeNotificationsDialog = false }
+        )
+    }
+
+    if (showAiStylistDialog) {
+        val stylistState by viewModel.geminiStylistState.collectAsStateWithLifecycle()
+        GeminiStylistDialog(
+            storeName = settings.storeName,
+            uiState = stylistState,
+            onAsk = { question, imageUri -> viewModel.askGeminiStylist(question, imageUri) },
+            onClear = { viewModel.resetGeminiStylist() },
+            onDismiss = { showAiStylistDialog = false }
         )
     }
 }

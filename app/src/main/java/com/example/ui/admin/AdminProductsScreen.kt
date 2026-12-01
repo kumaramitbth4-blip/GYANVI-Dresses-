@@ -29,6 +29,7 @@ fun AdminProductsScreen(viewModel: GyanviViewModel) {
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val subcategories by viewModel.subcategories.collectAsStateWithLifecycle()
     val collections by viewModel.collections.collectAsStateWithLifecycle()
+    val aiCopyState by viewModel.geminiCopyState.collectAsStateWithLifecycle()
 
     var statusTab by remember { mutableStateOf("ALL") }
     var editingProduct by remember { mutableStateOf<ProductEntity?>(null) }
@@ -186,7 +187,12 @@ fun AdminProductsScreen(viewModel: GyanviViewModel) {
             onSaveWithVariants = { allVariants ->
                 viewModel.saveMultipleProducts(allVariants, "Admin Variants")
                 showAddForm = false
-            }
+            },
+            aiCopyState = aiCopyState,
+            onGenerateAiDescription = { n, cat, sub, col, fab, pr, onApplied ->
+                viewModel.generateAiProductCopy(n, cat, sub, col, fab, pr, onApplied)
+            },
+            onClearAiCopyState = { viewModel.resetGeminiCopyState() }
         )
     }
 

@@ -58,7 +58,8 @@ fun UserProfileScreen(
     onOpenProduct: (ProductEntity) -> Unit = {},
     onExploreCatalog: () -> Unit = {},
     onOpenOrders: () -> Unit = {},
-    onOpenCart: () -> Unit = {}
+    onOpenCart: () -> Unit = {},
+    onOpenAiStylist: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -557,6 +558,20 @@ fun UserProfileScreen(
                 subtitle = "Create shipping QR or scan AWB labels",
                 position = ProfileRowPosition.MIDDLE,
                 onClick = onOpenQrStudio
+            )
+        }
+        item(key = "row_ai_stylist") {
+            ProfileActionRow(
+                icon = Icons.Filled.AutoAwesome,
+                iconTint = MaterialTheme.colorScheme.primary,
+                title = if (isHindi) "AI फैशन स्टाइलिस्ट (Gemini)" else "AI Fashion Stylist",
+                subtitle = "Outfit recommendations, colour matching & photo advice",
+                badgeText = "AI",
+                badgeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                badgeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                position = ProfileRowPosition.MIDDLE,
+                modifier = Modifier.testTag("account_ai_stylist"),
+                onClick = onOpenAiStylist
             )
         }
         item(key = "row_notifications") {

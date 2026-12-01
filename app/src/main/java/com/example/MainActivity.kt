@@ -13,6 +13,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.AppMode
 import com.example.ui.GyanviRootApp
 import com.example.ui.GyanviViewModel
+import com.example.util.configureAppCheck
 
 class MainActivity : ComponentActivity() {
     private var pendingDeepLink by mutableStateOf<Pair<Long?, AppMode?>?>(null)
@@ -20,6 +21,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
         enableEdgeToEdge()
         pendingDeepLink = extractDeepLink(intent)
         setContent {

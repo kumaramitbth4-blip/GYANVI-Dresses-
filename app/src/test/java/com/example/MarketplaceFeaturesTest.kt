@@ -1051,6 +1051,88 @@ class MarketplaceFeaturesTest {
             db.close()
         }
     }
+
+    @Test
+    fun `app check debug token persists synchronously and gemini stylist plus ai copywriter ui work`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+
+        // 1. Verify App Check helper persists debug token into Firebase App Check SharedPreferences synchronously
+        val tokenIntent = android.content.Intent().apply {
+            putExtra("FIREBASE_APPCHECK_DEBUG_TOKEN", "test-debug-token-12345")
+        }
+        com.example.util.configureAppCheck(app, tokenIntent)
+        val firebaseApp = com.google.firebase.FirebaseApp.getApps(app).firstOrNull()
+        if (firebaseApp != null) {
+            val prefs = app.getSharedPreferences(
+                "com.google.firebase.appcheck.debug.store.${firebaseApp.persistenceKey}",
+                android.content.Context.MODE_PRIVATE
+            )
+            assertEquals("test-debug-token-12345", prefs.getString("com.google.firebase.appcheck.debug.DEBUG_SECRET", null))
+        }
+
+        // 2. Verify Gemini model constant & prompt/copy formatting
+        assertEquals("gemini-3.8-flash", GEMINI_DEFAULT_MODEL)
+        val formattedCopy = GeneratedProductCopy(
+            description = "Elegant pink rayon kurti with hand-block floral prints.",
+            highlights = listOf("Breathable rayon", "A-line flared fit"),
+            stylingTip = "Pair with ivory jhumkas and Kolhapuri flats."
+        ).toFormattedProductDescription()
+        assertTrue(formattedCopy.contains("Elegant pink rayon kurti"))
+        assertTrue(formattedCopy.contains("Key Highlights:"))
+        assertTrue(formattedCopy.contains("• Breathable rayon"))
+        assertTrue(formattedCopy.contains("Style Tip: Pair with ivory jhumkas"))
+
+        val stylistPrompt = GeminiAiService.buildStylistPrompt(
+            userQuestion = "Suggest festive wear",
+            storeName = "GYANVI DRESSES",
+            catalogProducts = listOf(
+                ProductEntity(
+                    id = 1L,
+                    name = "Floral Pink Kurti",
+                    categoryName = "WOMEN",
+                    subcategoryName = "Kurtis",
+                    colourName = "Pink",
+                    fabricMaterial = "Rayon",
+                    description = "Festive kurti",
+                    price = 799.0,
+                    strikePrice = 1199.0,
+                    status = "ACTIVE"
+                )
+            )
+        )
+        assertTrue(stylistPrompt.contains("GYANVI DRESSES"))
+        assertTrue(stylistPrompt.contains("Floral Pink Kurti"))
+        assertTrue(stylistPrompt.contains("Suggest festive wear"))
+
+        // 3. Verify Customer AI Stylist dialog opens from Home
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("quick_customer_login").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 10000) {
+            composeRule.onAllNodesWithTag("user_home_list").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("user_home_list").performScrollToNode(hasTestTag("home_ai_stylist_btn"))
+        composeRule.onNodeWithTag("home_ai_stylist_btn").performClick()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("gemini_stylist_dialog").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("gemini_stylist_input").assertExists()
+        composeRule.onNodeWithTag("gemini_stylist_photo_btn").assertExists()
+        composeRule.onNodeWithTag("gemini_stylist_send_btn").assertExists()
+        composeRule.onNodeWithTag("gemini_stylist_close_btn").performClick()
+
+        // 4. Verify Admin Product Editor displays AI Write Description button
+        composeRule.onNodeWithTag("mode_admin_panel").performClick()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("admin_tab_products").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("admin_tab_products").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("admin_add_product_btn").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("admin_add_product_btn").performClick()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("seller_ai_write_desc_btn").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("seller_ai_write_desc_btn").performScrollTo().assertExists()
+    }
 }
-
-

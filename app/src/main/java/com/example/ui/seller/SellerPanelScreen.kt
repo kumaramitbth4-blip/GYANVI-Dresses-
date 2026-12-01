@@ -49,6 +49,7 @@ fun SellerPanelScreen(viewModel: GyanviViewModel) {
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val allReturnTickets by viewModel.allReturnTickets.collectAsStateWithLifecycle()
     val allSellerClaims by viewModel.allSellerReturnClaims.collectAsStateWithLifecycle()
+    val aiCopyState by viewModel.geminiCopyState.collectAsStateWithLifecycle()
 
     val activeSeller = remember(mySeller, allSellers) {
         mySeller ?: allSellers.firstOrNull()
@@ -377,7 +378,12 @@ fun SellerPanelScreen(viewModel: GyanviViewModel) {
             onSaveWithVariants = { allVariants ->
                 viewModel.saveMultipleProducts(allVariants, "Product + Variants")
                 showAddProduct = false
-            }
+            },
+            aiCopyState = aiCopyState,
+            onGenerateAiDescription = { n, cat, sub, col, fab, pr, onApplied ->
+                viewModel.generateAiProductCopy(n, cat, sub, col, fab, pr, onApplied)
+            },
+            onClearAiCopyState = { viewModel.resetGeminiCopyState() }
         )
     }
 
