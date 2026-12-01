@@ -1,0 +1,279 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile with PII isolated per user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["CUSTOMER", "SELLER", "DELIVERY", "ADMIN"] },
+        "staffRole": { "type": "string" },
+        "walletBalance": { "type": "number" },
+        "commissionBalance": { "type": "number" },
+        "dob": { "type": "string" },
+        "gender": { "type": "string" },
+        "preferredLanguage": { "type": "string" },
+        "blockedAccount": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "role", "createdAt", "updatedAt"]
+    },
+    "DeliveryAddress": {
+      "title": "DeliveryAddress",
+      "description": "Buyer saved delivery address under user scope",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "label": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "phone": { "type": "string" },
+        "street": { "type": "string" },
+        "city": { "type": "string" },
+        "state": { "type": "string" },
+        "pincode": { "type": "string" },
+        "defaultAddress": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "label", "recipientName", "phone", "street", "city", "state", "pincode", "createdAt", "updatedAt"]
+    },
+    "PaymentMethodMetadata": {
+      "title": "PaymentMethodMetadata",
+      "description": "Masked saved card last4 or UPI handle metadata (no raw PAN/CVV/PIN)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "methodType": { "type": "string", "enum": ["UPI", "CARD"] },
+        "label": { "type": "string" },
+        "maskedHandle": { "type": "string" },
+        "brand": { "type": "string" },
+        "defaultMethod": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "methodType", "label", "maskedHandle", "createdAt", "updatedAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "User order record with 12-stage tracking and GST summary",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "orderCode": { "type": "string" },
+        "sellerUid": { "type": "string" },
+        "deliveryUid": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "addressLine": { "type": "string" },
+        "itemsSummary": { "type": "string" },
+        "totalQty": { "type": "integer" },
+        "subtotal": { "type": "number" },
+        "gstAmount": { "type": "number" },
+        "totalPayable": { "type": "number" },
+        "paymentMode": { "type": "string", "enum": ["PREPAID", "COD", "WALLET"] },
+        "orderStatus": { "type": "string", "enum": ["PENDING", "ACCEPTED", "PROCESSING", "TRANSIT", "DELIVERED", "REJECTED", "CANCELLED"] },
+        "trackingStage12": { "type": "integer" },
+        "courierName": { "type": "string" },
+        "awbNumber": { "type": "string" },
+        "deliveryOtp": { "type": "string" },
+        "liveLat": { "type": "number" },
+        "liveLng": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "orderCode", "customerName", "customerPhone", "addressLine", "itemsSummary", "totalQty", "totalPayable", "paymentMode", "orderStatus", "trackingStage12", "createdAt", "updatedAt"]
+    },
+    "SupportMessage": {
+      "title": "SupportMessage",
+      "description": "Buyer live support chat and help ticket",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "ticketStatus": { "type": "string", "enum": ["OPEN", "REPLIED", "RESOLVED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "senderName", "senderRole", "subject", "message", "ticketStatus", "createdAt"]
+    },
+    "ProductItem": {
+      "title": "ProductItem",
+      "description": "Marketplace dress/footwear/accessory listing",
+      "type": "object",
+      "properties": {
+        "sellerUid": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "name": { "type": "string" },
+        "categoryName": { "type": "string" },
+        "subcategoryName": { "type": "string" },
+        "collectionName": { "type": "string" },
+        "description": { "type": "string" },
+        "sku": { "type": "string" },
+        "hsnCode": { "type": "string" },
+        "price": { "type": "number" },
+        "strikePrice": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "gstPercent": { "type": "number" },
+        "stockQty": { "type": "integer" },
+        "approvalStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "OUT_OF_STOCK"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sellerUid", "sellerName", "name", "categoryName", "price", "strikePrice", "stockQty", "approvalStatus", "status", "createdAt", "updatedAt"]
+    },
+    "SellerProfile": {
+      "title": "SellerProfile",
+      "description": "Multi-vendor seller KYC, store, and bank/UPI payout profile",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "storeName": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "gstNumber": { "type": "string" },
+        "panNumber": { "type": "string" },
+        "city": { "type": "string" },
+        "upiId": { "type": "string" },
+        "bankAccountLast4": { "type": "string" },
+        "commissionPercent": { "type": "number" },
+        "kycStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "availableBalance": { "type": "number" },
+        "pendingPayout": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "sellerName", "storeName", "phone", "kycStatus", "createdAt", "updatedAt"]
+    },
+    "PriceHistoryEntry": {
+      "title": "PriceHistoryEntry",
+      "description": "Audit log of single and bulk price edits",
+      "type": "object",
+      "properties": {
+        "sellerUid": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "oldPrice": { "type": "number" },
+        "newPrice": { "type": "number" },
+        "oldStrikePrice": { "type": "number" },
+        "newStrikePrice": { "type": "number" },
+        "reason": { "type": "string" },
+        "changedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sellerUid", "productId", "productName", "oldPrice", "newPrice", "reason", "changedBy", "createdAt"]
+    },
+    "ExpenseEntry": {
+      "title": "ExpenseEntry",
+      "description": "Admin financial ledger expense record",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "amount": { "type": "number" },
+        "gstInputCredit": { "type": "number" },
+        "note": { "type": "string" },
+        "recordedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "amount", "recordedByUid", "createdAt"]
+    },
+    "StoreConfig": {
+      "title": "StoreConfig",
+      "description": "Business biodata, policies, CMS logo, and maintenance mode settings",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "tagline": { "type": "string" },
+        "phone": { "type": "string" },
+        "whatsappNumber": { "type": "string" },
+        "email": { "type": "string" },
+        "address": { "type": "string" },
+        "gstNumber": { "type": "string" },
+        "panNumber": { "type": "string" },
+        "regNumber": { "type": "string" },
+        "workingHours": { "type": "string" },
+        "returnAddress": { "type": "string" },
+        "socialLinks": { "type": "string" },
+        "maintenanceMode": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeName", "ownerName", "phone", "maintenanceMode", "updatedAt"]
+    },
+    "DeliveryTask": {
+      "title": "DeliveryTask",
+      "description": "Delivery partner pickup/drop task with live GPS coordinates and OTP",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string" },
+        "buyerUid": { "type": "string" },
+        "deliveryUid": { "type": "string" },
+        "customerName": { "type": "string" },
+        "city": { "type": "string" },
+        "pincode": { "type": "string" },
+        "orderStatus": { "type": "string", "enum": ["PENDING", "ACCEPTED", "PROCESSING", "TRANSIT", "DELIVERED", "REJECTED"] },
+        "trackingStage12": { "type": "integer" },
+        "liveLat": { "type": "number" },
+        "liveLng": { "type": "number" },
+        "deliveryOtp": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderCode", "buyerUid", "deliveryUid", "orderStatus", "trackingStage12", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile"
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/DeliveryAddress" },
+      "description": "User saved delivery addresses"
+    },
+    "/users/{userId}/payment_methods/{methodId}": {
+      "schema": { "$ref": "#/entities/PaymentMethodMetadata" },
+      "description": "User masked payment methods metadata"
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "User orders"
+    },
+    "/users/{userId}/support_messages/{msgId}": {
+      "schema": { "$ref": "#/entities/SupportMessage" },
+      "description": "User support chat messages and tickets"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/ProductItem" },
+      "description": "Multi-vendor product catalog"
+    },
+    "/seller_profiles/{sellerId}": {
+      "schema": { "$ref": "#/entities/SellerProfile" },
+      "description": "Seller KYC and store payouts"
+    },
+    "/price_history/{entryId}": {
+      "schema": { "$ref": "#/entities/PriceHistoryEntry" },
+      "description": "Price control audit history"
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseEntry" },
+      "description": "Admin expense ledger"
+    },
+    "/store_config/{configId}": {
+      "schema": { "$ref": "#/entities/StoreConfig" },
+      "description": "Global Gyanvi Dresses business profile and CMS config"
+    },
+    "/delivery_tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/DeliveryTask" },
+      "description": "Assigned delivery partner tasks"
+    }
+  }
+}

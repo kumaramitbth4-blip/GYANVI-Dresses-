@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Gyanvi Dresses</string>
+    <string name="brand_header">GYANVI DRESSES</string>
+    <string name="brand_tagline">Royal Ethnic &amp; Designer Boutique</string>
+    <string name="error_invalid_credentials">Please enter valid name and mobile number.</string>
+    <string name="cd_brand_logo">Gyanvi Dresses brand logo</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_search">Search dresses and categories</string>
+    <string name="cd_cart">Shopping cart</string>
+    <string name="cd_whatsapp">Share or contact on WhatsApp</string>
+    <string name="cd_qr_scanner">Scan shipping QR code</string>
+</resources>

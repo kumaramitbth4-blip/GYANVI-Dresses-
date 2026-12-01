@@ -1,0 +1,6 @@
+{
+  "name": "Gyanvi Dresses",
+  "description": "Gyanvi Dresses e-commerce fashion store and full admin control panel with catalog, cart, wallet, COD/prepaid orders, QR labels, and store configuration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
